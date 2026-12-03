@@ -159,6 +159,7 @@ html:not(.js) .tabbar,html:not(.js) .filters{display:none}
 .msec--easel.no-photo{display:block}
 .msec--easel.no-photo .stage{display:none}
 .stage{position:sticky;top:calc(var(--nav-h) + var(--bar-h) + 20px)}
+@media (min-width:861px){.msec--short .stage{position:static;align-self:center}}
 .frame{position:relative;overflow:hidden;border-radius:16px;background:#0f0c09;box-shadow:0 0 0 1px rgba(201,164,105,.38),0 34px 54px -30px #000}
 .frame img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;transition:opacity .35s ease,transform 1.4s cubic-bezier(.2,.8,.2,1)}
 .frame img.is-swap{opacity:0;transform:scale(1.05)}

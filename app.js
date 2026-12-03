@@ -106,6 +106,25 @@
     openTab(id);
   }));
 
+  /* ---------- Short boards: when the whole list fits on the screen, the photo stays put, centred
+     beside it, instead of sliding down with the list. Long boards keep the photo following you.
+     Measured live, so it follows the screen size, the open tab and the vegetarian filters. ---------- */
+  const easels = $$(".msec--easel");
+  const fitShort = () => {
+    const css = getComputedStyle(root);
+    const room = innerHeight - (parseFloat(css.getPropertyValue("--nav-h")) || 0) - (parseFloat(css.getPropertyValue("--bar-h")) || 0) - 40;
+    easels.forEach((sec) => {
+      const list = $(".board-main", sec);
+      if (list && list.offsetHeight) sec.classList.toggle("msec--short", list.offsetHeight <= room);
+    });
+  };
+  if ("ResizeObserver" in window) {
+    const shortWatch = new ResizeObserver(fitShort);
+    easels.forEach((sec) => { const list = $(".board-main", sec); if (list) shortWatch.observe(list); });
+  }
+  addEventListener("resize", fitShort);
+  fitShort();
+
   /* ---------- Photo stage: each board shows the dish you point at (hover or keyboard focus);
      on touch screens a tap opens the photo right under the dish ---------- */
   const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
