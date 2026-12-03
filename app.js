@@ -49,9 +49,17 @@
   const serving = now.min >= LUNCH[now.day][0] && now.min < LUNCH[now.day][1] ? "lunch" : now.min >= DINNER[0] && now.min < DINNER[1] ? "diner" : null;
 
   /* ---------- Scrolling helper ---------- */
-  const scrollToEl = (el, offset = 0) => {
-    if (lenis) lenis.scrollTo(el, { offset, duration: 1.1 });
-    else window.scrollTo({ top: el.getBoundingClientRect().top + scrollY + offset, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const scrollToEl = (el, offset = 0, instant = false) => {
+    // The target comes from the browser's own scroll position. After a tab switch the page can get much
+    // shorter; Lenis's remembered position is then out of date, and aiming from it sent the page to the
+    // top or the bottom instead of the menu. So first bring Lenis back in line with the page, then scroll.
+    const top = Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY + offset));
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(scrollY, { immediate: true, force: true });
+      lenis.scrollTo(top, instant || reduce ? { immediate: true, force: true } : { duration: 1.1, force: true });
+    } else window.scrollTo({ top, behavior: instant || reduce ? "auto" : "smooth" });
   };
   const barOffset = () => -(parseFloat(getComputedStyle(root).getPropertyValue("--nav-h")) + parseFloat(getComputedStyle(root).getPropertyValue("--bar-h")) + 14);
 
@@ -76,8 +84,12 @@
   };
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => {
+      // Read these before the panels swap: the page can get much shorter after it.
+      const inMenu = $(".tabbar").getBoundingClientRect().top < 140;
+      const deep = $(".panels").getBoundingClientRect().top < -innerHeight; // far down a long menu
       showTab(t.dataset.tab);
-      if ($(".tabbar").getBoundingClientRect().top < 140) scrollToEl($(".panels"), barOffset() + 8);
+      // Deep in a menu, go straight to the top of the new one instead of a long glide through the page.
+      if (inMenu) scrollToEl($(".panels"), barOffset() + 8, deep);
     });
     t.addEventListener("keydown", (e) => {
       const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
