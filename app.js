@@ -176,6 +176,7 @@
     if (fig) x.removeChild(fig);
   });
   const togglePhoto = (li) => {
+    const before = li.getBoundingClientRect().top;
     const wasOpen = li.classList.contains("is-open");
     closePhotos(li.closest(".msec"));
     if (!wasOpen) {
@@ -188,6 +189,26 @@
       li.append(fig);
       li.classList.add("is-open");
       select(li);
+    }
+    // Closing a photo higher up pulls the dish up the screen, so its own photo seemed to open upward.
+    // Put the dish back where it was tapped: its photo then always opens below it.
+    const shift = li.getBoundingClientRect().top - before;
+    if (Math.abs(shift) > 1) {
+      const y = Math.max(0, scrollY + shift);
+      if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else window.scrollTo(0, y);
+    }
+    // A photo that opens past the bottom of the screen (or behind the phone bar) glides into view,
+    // but never so far that the dish slides under the menu bars at the top.
+    const fig = !wasOpen && $(".item-photo", li);
+    if (fig) {
+      const bar = $("#quick");
+      const floor = innerHeight - (bar && bar.classList.contains("show") ? bar.offsetHeight : 0) - 12;
+      const by = Math.min(fig.getBoundingClientRect().bottom - floor, li.getBoundingClientRect().top + barOffset());
+      if (by > 4) {
+        const y = scrollY + by, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (lenis) { lenis.resize(); lenis.scrollTo(y, reduce ? { immediate: true, force: true } : { duration: 0.7, force: true }); }
+        else window.scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
+      }
     }
     if (window.ScrollTrigger) ScrollTrigger.refresh();
   };
@@ -344,6 +365,49 @@
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
+  /* ---------- Phones: the bar's Menu button opens a sheet with the menus, to jump straight to one ---------- */
+  const quickMenu = $("#quick-menu");
+  const sheet = $("#quick-menus");
+  if (quickMenu && sheet) {
+    const list = $(".qm-list", sheet);
+    tabs.forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qm-item";
+      b.dataset.tab = t.dataset.tab;
+      b.innerHTML = t.innerHTML; // the name and the "nu" badge, with their data-en / data-nl for the language switch
+      list.append(b);
+    });
+    const isOpen = () => quick.classList.contains("menus-open");
+    const setOpen = (open, focus) => {
+      quick.classList.toggle("menus-open", open);
+      sheet.inert = !open;
+      quickMenu.setAttribute("aria-expanded", open);
+      const cur = ($(".tab[aria-selected=true]") || {}).dataset;
+      $$(".qm-item", sheet).forEach((b) => b.setAttribute("aria-current", cur && b.dataset.tab === cur.tab ? "true" : "false"));
+      if (open && focus) $(".qm-item", sheet).focus();
+    };
+    quickMenu.setAttribute("role", "button");
+    quickMenu.setAttribute("aria-expanded", "false");
+    quickMenu.setAttribute("aria-controls", "quick-menus");
+    // Registered before the smooth-scroll link handler, which this stops: the button no longer scrolls to the menu.
+    quickMenu.addEventListener("click", (e) => { e.preventDefault(); e.stopImmediatePropagation(); setOpen(!isOpen(), e.detail === 0); });
+    quickMenu.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); setOpen(!isOpen(), true); } });
+    sheet.addEventListener("click", (e) => {
+      const b = e.target.closest(".qm-item");
+      if (!b) return;
+      setOpen(false);
+      showTab(b.dataset.tab);
+      history.replaceState(null, "", "#" + b.dataset.tab);
+      const target = $(".panels");
+      const far = Math.abs(target.getBoundingClientRect().top) > innerHeight * 2.5; // jump, rather than a long glide
+      requestAnimationFrame(() => scrollToEl(target, barOffset() + 8, far));
+    });
+    document.addEventListener("click", (e) => { if (isOpen() && !e.target.closest("#quick")) setOpen(false); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) { setOpen(false); quickMenu.focus(); } });
+    addEventListener("scroll", () => { if (isOpen() && !quick.classList.contains("show")) setOpen(false); }, { passive: true });
+  }
+
   /* ---------- First view ---------- */
   let saved = null;
   try { saved = localStorage.getItem("ds-lang"); } catch (e) { /* no storage */ }
@@ -433,7 +497,7 @@
       const anchors = $$('a[href^="#"]');
       const onAnchor = (e) => {
         const id = e.currentTarget.getAttribute("href").slice(1);
-        if (tabIds.includes(id) || e.currentTarget.closest(".jump")) return; // menu tabs and jump links have their own handlers
+        if (tabIds.includes(id) || e.currentTarget.closest(".jump") || e.currentTarget.id === "quick-menu") return; // menu tabs, jump links and the bar's Menu button have their own handlers
         const target = id && document.getElementById(id);
         if (!target || !lenis) return;
         e.preventDefault();
