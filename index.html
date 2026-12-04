@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/hero-lunch.webp">
 <script>document.documentElement.classList.add("js", "js-wait");setTimeout(function(){document.documentElement.classList.remove("js-wait")},2500)</script>
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 
@@ -44,6 +44,7 @@
         <img class="scene s2" src="assets/hero-diner.webp" width="1920" height="1080" alt="" decoding="async">
         <img class="scene s3" src="assets/hero-borrel.webp" width="1920" height="1080" alt="" decoding="async">
         <div class="hero-shade"></div>
+        <div class="flame-glow"><i></i></div>
       </div>
       <p class="hero-concept" data-en="Demo design · made-up restaurant">Demo-ontwerp · verzonnen zaak</p>
       <div class="hero-copy wrap">
@@ -63,6 +64,7 @@
         <p class="status" data-enter><span class="dot" aria-hidden="true"></span><span id="status" data-en="Open every day · Voorbeeldgracht 1">Elke dag open · Voorbeeldgracht 1</span></p>
       </div>
       <ol class="dayparts" aria-label="Dagdelen">
+        <li class="clock" aria-hidden="true"><span class="clock-t">11.00</span></li>
         <li class="is-on" data-w="0"><a href="#lunch"><b>Lunch</b><span data-en="until 17:00">tot 17.00 uur</span></a></li>
         <li data-w="1"><a href="#diner"><b data-en="Dinner">Diner</b><span data-en="17:00–21:00">17.00–21.00 uur</span></a></li>
         <li data-w="2"><a href="#borrel"><b data-en="Drinks">Borrel</b><span data-en="until closing time">tot sluitingstijd</span></a></li>
@@ -86,6 +88,10 @@
       </dl>
     </div>
   </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-inner"><span>Club sandwich</span><i></i><span class="m-line">Bitterballen</span><i></i><span>Spare-ribs</span><i></i><span class="m-line">Pinsa</span><i></i><span>Espresso martini</span><i></i><span class="m-line">Appeltaart</span><i></i><span>Biefstuk</span><i></i><span class="m-line">Aperol spritz</span><i></i><span>Club sandwich</span><i></i><span class="m-line">Bitterballen</span><i></i><span>Spare-ribs</span><i></i><span class="m-line">Pinsa</span><i></i><span>Espresso martini</span><i></i><span class="m-line">Appeltaart</span><i></i><span>Biefstuk</span><i></i><span class="m-line">Aperol spritz</span><i></i></div>
+  </div>
 
   <section class="kaart band-paper" id="kaart" aria-labelledby="kaart-title">
     <div class="wrap kaart-head">
@@ -170,6 +176,53 @@
     </div>
   </section>
 
+  <section class="kaars" id="kaars" aria-labelledby="kaars-title">
+    <div class="wrap kaars-grid">
+      <div class="kaars-copy" data-reveal>
+        <p class="kicker" data-en="Candlelight">Kaarslicht</p>
+        <h2 id="kaars-title" data-en="Stay until the candles are lit">Blijf tot de kaarsen branden</h2>
+        <p class="kaars-lede" data-en="After dinner the candles come out and the drinks begin. Light one yourself.">Na het diner gaan de kaarsen aan en begint de borrel. Steek er zelf een aan.</p>
+        <button class="hold" id="hold" type="button" data-hold-ms="1200" aria-describedby="hold-hint">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="hold-track" cx="24" cy="24" r="21"/><circle class="hold-ring" cx="24" cy="24" r="21" pathLength="1"/></svg>
+          <span class="hold-label" data-en="Hold to light the candle">Houd vast om de kaars aan te steken</span>
+        </button>
+        <p id="hold-hint" class="sr-only" data-en="Press and hold, or press Enter.">Houd ingedrukt, of druk op Enter.</p>
+        <div class="hold-reveal" aria-live="polite">
+          <p class="kaars-big" data-en="Your table is ready.">Je tafel staat klaar.</p>
+          <p data-en="Book a table inside for lunch, dinner or drinks. On the terrace you can just walk in.">Reserveer binnen voor lunch, diner of borrel. Op het terras schuif je zo aan.</p>
+          <div class="cta-row">
+            <a class="btn btn-orange" href="#reserveren" data-en="Book a table">Reserveer een tafel</a>
+            <a class="btn btn-ghost" href="#borrel" data-en="See the drinks menu">Bekijk de borrelkaart</a>
+          </div>
+        </div>
+      </div>
+      <div class="candle" aria-hidden="true">
+        <svg viewBox="0 0 200 320">
+          <defs>
+            <radialGradient id="cg-glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".6"/><stop offset=".35" stop-color="#ea7a30" stop-opacity=".2"/><stop offset="1" stop-color="#ea7a30" stop-opacity="0"/></radialGradient>
+            <linearGradient id="cg-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ea7a30"/><stop offset=".45" stop-color="#ffc35a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient>
+            <linearGradient id="cg-wax" x1="0" x2="1"><stop offset="0" stop-color="#cbbb9c"/><stop offset=".45" stop-color="#f6eedc"/><stop offset="1" stop-color="#bba985"/></linearGradient>
+            <linearGradient id="cg-brass" x1="0" x2="1"><stop offset="0" stop-color="#4a361d"/><stop offset=".5" stop-color="#a7834a"/><stop offset="1" stop-color="#3f2e18"/></linearGradient>
+          </defs>
+          <circle class="c-glow" cx="100" cy="72" r="98" fill="url(#cg-glow)"/>
+          <ellipse class="c-brass" cx="100" cy="252" rx="70" ry="13" fill="url(#cg-brass)"/>
+          <ellipse cx="100" cy="249" rx="56" ry="8" fill="#20170e" opacity=".6"/>
+          <path class="c-brass" d="M168 250 c 16 -2 20 -20 6 -24 c -9 -2 -14 6 -10 12" fill="none"/>
+          <path d="M80 104 h40 v128 a4 4 0 0 1 -4 4 h-32 a4 4 0 0 1 -4 -4 z" fill="url(#cg-wax)"/>
+          <ellipse cx="100" cy="104" rx="20" ry="4.5" fill="#fbf4e4"/>
+          <path d="M81 106 c 3 1 5 6 5 16 c 0 7 4 7 4 0 c 0 -6 1 -11 4 -14" fill="#efe4cc"/>
+          <path class="c-brass" d="M76 234 h48 l-5 14 h-38 z" fill="url(#cg-brass)"/>
+          <path class="c-wick" d="M100 92 v 11"/>
+          <circle class="c-ember" cx="100" cy="92" r="2.8"/>
+          <g class="c-flame"><g class="c-flick">
+            <path d="M100 30 C 113 50, 117 68, 100 92 C 83 68, 87 50, 100 30 Z" fill="url(#cg-flame)"/>
+            <path d="M100 58 C 105 68, 106 78, 100 88 C 94 78, 95 68, 100 58 Z" fill="#fffaf0" opacity=".9"/>
+          </g></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
   <section class="reserve" id="reserveren" aria-labelledby="reserve-title">
     <div class="wrap reserve-grid">
       <div data-reveal>
@@ -214,6 +267,15 @@
   </section>
 
   <section class="visit" id="bezoek" aria-labelledby="visit-title">
+    <figure class="wrap canal" aria-hidden="true">
+      <svg viewBox="0 0 1200 140">
+        <path class="canal-far" pathLength="1" d="M10 124 C 260 114, 520 134, 760 120 S 1020 112, 1070 118"/>
+        <path class="canal-far" pathLength="1" d="M526 121 Q 560 80 594 121"/>
+        <path class="canal-route" pathLength="1" d="M10 98 C 120 98, 160 74, 260 78 S 420 106, 500 98 Q 560 44 620 98 C 700 106, 780 74, 880 80 S 1040 102, 1110 98"/>
+        <path class="canal-pin" pathLength="1" d="M1110 98 C 1093 78, 1090 58, 1110 50 C 1130 58, 1127 78, 1110 98 Z"/>
+        <circle class="canal-dot" cx="1110" cy="68" r="5.5"/>
+      </svg>
+    </figure>
     <div class="wrap visit-grid">
       <div data-reveal>
         <p class="kicker" data-en="Visit">Bezoek</p>
@@ -261,9 +323,10 @@
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-<script src="https://unpkg.com/lenis@1.3.27/dist/lenis.min.js"></script>
-<script src="app.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js"></script>
+<script src="https://unpkg.com/lenis@1.3.30/dist/lenis.min.js"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

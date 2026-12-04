@@ -4,6 +4,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   let lang = "nl";
   let lenis = null;
+  let splits = []; // SplitText headings still mid-animation; undone before a language switch
 
   /* ---------- Language (Dutch in the HTML, English in data-en) ---------- */
   $$("[data-en]").forEach((el) => { el.dataset.nl = el.textContent; });
@@ -12,7 +13,10 @@
   const setLang = (l) => {
     lang = l;
     root.lang = l;
+    splits.forEach((sp) => sp.revert()); // put split headings back first, or their words would hide the new text
+    splits = [];
     $$("[data-en]").forEach((el) => { el.textContent = l === "en" ? el.dataset.en : el.dataset.nl; });
+    paintClock();
     langBtn.textContent = l === "en" ? "NL" : "EN";
     langBtn.title = l === "en" ? "Nederlands" : "English";
     langBtn.setAttribute("aria-label", l === "en" ? "Schakel naar Nederlands" : "Switch to English");
@@ -47,6 +51,11 @@
   }
   $$(".hours tr").forEach((tr) => tr.classList.toggle("is-today", tr.dataset.day.split(" ").includes(String(now.day))));
   const serving = now.min >= LUNCH[now.day][0] && now.min < LUNCH[now.day][1] ? "lunch" : now.min >= DINNER[0] && now.min < DINNER[1] ? "diner" : null;
+
+  /* ---------- Hero clock: the time at the table, from lunch to the last drinks as you scroll ---------- */
+  const clockEl = $(".clock-t");
+  let clockMin = 660;
+  const paintClock = () => { if (clockEl) clockEl.textContent = clock(clockMin, lang === "en" ? ":" : "."); };
 
   /* ---------- Scrolling helper ---------- */
   const scrollToEl = (el, offset = 0, instant = false) => {
@@ -280,6 +289,50 @@
     }
   });
 
+  /* ---------- Play moment: hold to light the candle, then the way to a table.
+     Enter lights it at once; Space works as a hold. Needs no GSAP. ---------- */
+  const hold = $("#hold");
+  if (hold) {
+    const kaars = hold.closest(".kaars");
+    const ring = $(".hold-ring", hold);
+    const ms = +hold.dataset.holdMs || 1200;
+    let p = 0, dir = 0, last = 0, raf = 0;
+    const lit = () => kaars.classList.contains("is-lit");
+    const paint = () => { ring.style.strokeDashoffset = String(1 - p); kaars.style.setProperty("--heat", p.toFixed(3)); };
+    const light = () => {
+      cancelAnimationFrame(raf);
+      raf = 0; p = 1; paint();
+      kaars.classList.add("is-lit");
+      say($(".hold-label", hold), "De kaars brandt", "The candle is lit");
+      hold.setAttribute("aria-disabled", "true");
+    };
+    const tick = (t) => {
+      p = Math.min(1, Math.max(0, p + (dir * (t - (last || t))) / (dir > 0 ? ms : ms / 2))); // lets go twice as fast
+      last = t;
+      paint();
+      if (p >= 1) return light();
+      raf = p <= 0 && dir < 0 ? 0 : requestAnimationFrame(tick);
+    };
+    const go = (d) => {
+      if (lit()) return;
+      dir = d;
+      if (!raf && (d > 0 || p > 0)) { last = 0; raf = requestAnimationFrame(tick); }
+    };
+    hold.addEventListener("pointerdown", (e) => {
+      if (e.button || lit()) return;
+      e.preventDefault();
+      try { hold.setPointerCapture(e.pointerId); } catch (err) { /* not a live pointer */ } // a finger that slides a little stays on the button
+      go(1);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => hold.addEventListener(t, () => go(-1)));
+    hold.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); if (!lit()) light(); }
+      else if (e.key === " ") { e.preventDefault(); if (!e.repeat) go(1); }
+    });
+    hold.addEventListener("keyup", (e) => { if (e.key === " ") go(-1); });
+    hold.addEventListener("contextmenu", (e) => e.preventDefault()); // long press on phones
+  }
+
   /* ---------- Nav turns solid once the page has moved ---------- */
   const nav = $(".nav");
   const quick = $("#quick");
@@ -300,33 +353,78 @@
 
   /* ---------- Motion (GSAP + Lenis); everything above works without it ---------- */
   function initEffects() {
-    gsap.from(".hero [data-enter]", { y: 26, autoAlpha: 0, duration: 1.1, ease: "expo.out", stagger: 0.09, delay: 0.15 });
-
-    const words = $$(".hero h1 .w");
-    const parts = $$(".dayparts li");
     let phase = 0;
-    const setPhase = (p) => {
-      if (p === phase) return;
-      phase = p;
-      words.forEach((w) => w.classList.toggle("is-on", +w.dataset.w === p));
-      parts.forEach((li) => li.classList.toggle("is-on", +li.dataset.w === p));
+    // Looked up each time: the headline's words are new elements after its SplitText is undone.
+    const applyPhase = () => {
+      $$(".hero h1 .w").forEach((w) => w.classList.toggle("is-on", +w.dataset.w === phase));
+      $$(".dayparts li[data-w]").forEach((li) => li.classList.toggle("is-on", +li.dataset.w === phase));
     };
+    const setPhase = (p) => { if (p !== phase) { phase = p; applyPhase(); } };
+
+    gsap.from(".hero [data-enter]:not(h1)", { y: 26, autoAlpha: 0, duration: 1.1, ease: "expo.out", stagger: 0.09, delay: 0.25 });
+    if (window.SplitText) { // hero-entrance: the headline's words rise out of masks, then the split is undone
+      const h1 = SplitText.create(".hero h1", { type: "words", mask: "words" });
+      splits.push(h1);
+      gsap.from(h1.words, { yPercent: 110, duration: 1.2, ease: "expo.out", stagger: 0.07, delay: 0.1,
+        onComplete: () => { h1.revert(); splits = splits.filter((x) => x !== h1); applyPhase(); } });
+    }
+
+    // Signature: the day passes at one table. 11.00-16.30 over the lunch third, 17.00-20.30 over dinner,
+    // 21.00-23.30 over drinks, in quarter hours.
+    const timeAt = (p) => p < 0.34 ? 660 + (p / 0.34) * 330 : p < 0.68 ? 1020 + ((p - 0.34) / 0.34) * 210 : 1260 + Math.min(1, (p - 0.68) / 0.32) * 150;
+    const setClock = (p) => { const m = Math.round(timeAt(p) / 15) * 15; if (m !== clockMin) { clockMin = m; paintClock(); } };
+
+    // A warm, flickering light on the candle in the evening photo (1920 x 1080, flame at 1388, 146).
+    const s3 = $(".s3"), glow = $(".flame-glow");
+    const placeGlow = () => {
+      const w = s3.offsetWidth, h = s3.offsetHeight, k = Math.max(w / 1920, h / 1080);
+      const [px, py] = getComputedStyle(s3).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+      glow.style.left = s3.offsetLeft + (w - 1920 * k) * px + 1388 * k + "px";
+      glow.style.top = s3.offsetTop + (h - 1080 * k) * py + 146 * k + "px";
+      glow.style.setProperty("--k", k.toFixed(3));
+    };
+    placeGlow();
+    addEventListener("resize", placeGlow);
+
     gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom bottom", scrub: true,
-      onUpdate: (self) => setPhase(self.progress < 0.34 ? 0 : self.progress < 0.68 ? 1 : 2) } })
-      .fromTo(".scene", { scale: 1 }, { scale: 1.07, duration: 1 }, 0)
+      onUpdate: (self) => { setPhase(self.progress < 0.34 ? 0 : self.progress < 0.68 ? 1 : 2); setClock(self.progress); } } })
+      .fromTo(".hero-media", { scale: 1 }, { scale: 1.07, duration: 1 }, 0)
       .to(".s2", { opacity: 1, duration: 0.14 }, 0.27)
-      .to(".s3", { opacity: 1, duration: 0.14 }, 0.61);
+      .to(".s3", { opacity: 1, duration: 0.14 }, 0.61)
+      .to(".flame-glow", { opacity: 1, duration: 0.12 }, 0.68);
 
     gsap.set("[data-reveal]", { y: 36, autoAlpha: 0 });
     ScrollTrigger.batch("[data-reveal]", { start: "top 88%", once: true,
       onEnter: (els) => gsap.to(els, { y: 0, autoAlpha: 1, duration: 0.9, ease: "power3.out", stagger: 0.1, overwrite: true }) });
+
+    // Section headings: words rise out of masks as they come up, then the split is undone.
+    if (window.SplitText) $$(".welcome h2, .kaart-head h2, .kaars h2, .reserve h2, .visit h2").forEach((h2) => {
+      const sp = SplitText.create(h2, { type: "words", mask: "words" });
+      splits.push(sp);
+      gsap.from(sp.words, { yPercent: 105, duration: 1, ease: "expo.out", stagger: 0.06,
+        scrollTrigger: { trigger: h2, start: "top 88%", once: true },
+        onComplete: () => { sp.revert(); splits = splits.filter((x) => x !== sp); } });
+    });
+
+    // marquee: dish names drift sideways, faster and in the scroll direction while scrolling; paused off screen.
+    const strip = $(".marquee-inner");
+    if (strip) {
+      const loop = gsap.to(strip, { xPercent: -50, duration: 32, ease: "none", repeat: -1, paused: true });
+      ScrollTrigger.create({ trigger: ".marquee", start: "top bottom", end: "bottom top",
+        onToggle: (self) => (self.isActive ? loop.play() : loop.pause()),
+        onUpdate: (self) => {
+          const dir = self.direction < 0 ? -1 : 1, boost = Math.min(Math.abs(self.getVelocity()) / 400, 5);
+          gsap.to(loop, { timeScale: dir * (1 + boost), duration: 0.25, overwrite: true });
+          gsap.to(loop, { timeScale: dir, duration: 1, delay: 0.25 });
+        } });
+    }
 
     addEventListener("load", () => ScrollTrigger.refresh());
   }
 
   if (!(window.gsap && window.ScrollTrigger)) root.classList.remove("js-wait");
   else {
-    gsap.registerPlugin(ScrollTrigger);
+    gsap.registerPlugin(ScrollTrigger, ...(window.SplitText ? [SplitText] : []));
     const mm = gsap.matchMedia();
     mm.add({ motion: "(prefers-reduced-motion: no-preference)", reduce: "(prefers-reduced-motion: reduce)" }, (ctx) => {
       if (ctx.conditions.reduce) { root.classList.remove("js-wait"); return; }
@@ -350,6 +448,7 @@
         anchors.forEach((a) => a.addEventListener("click", onAnchor));
       }
       initEffects();
+      ScrollTrigger.sort();
       root.classList.remove("js-wait");
       return () => {
         root.classList.remove("motion");
